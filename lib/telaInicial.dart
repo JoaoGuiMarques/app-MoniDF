@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'tema.dart';
 import 'telaLogin.dart';
+import 'telaCadastro.dart';
 
 class TelaInicial extends StatelessWidget {
   const TelaInicial({super.key});
@@ -81,7 +82,10 @@ class TelaInicial extends StatelessWidget {
                 height: 84,
                 child: OutlinedButton(
                   onPressed: () {
-                    // TODO: navegar para a tela de cadastro
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TelaCadastro()),
+                    );
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: azulPrincipal,

@@ -4,6 +4,7 @@ import 'telaHome.dart';
 import 'telaMonitor.dart';
 import 'telaAgendamentos.dart';
 import 'telaPerfil.dart';
+import 'telaMaterias.dart';
 
 
 //barra de navegacao inferior, compartilhada pelas telas
@@ -25,6 +26,7 @@ class Rodape extends StatelessWidget {
 
     final Widget? destino = switch (i) {
       0 => const TelaHome(),
+      1 => const TelaMaterias(),
       2 => const TelaMonitor(),
       3 => const TelaAgendamentos(),
       4 => const TelaPerfil(),

@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'tema.dart';
-import 'telaHome.dart';// cores e LogoUnDF
+import 'telaHome.dart';
+import 'telaEsqueceuSenha.dart';
+import 'telaCadastro.dart'; // cores e LogoUnDF
 
 
-//cor dos campos
-const Color azulCampo = Color(0xFF8FCBFF);
-const Color azulIcone = Color(0xFF4F7FB0);
 
 class TelaLogin extends StatefulWidget {
   const TelaLogin({super.key});
@@ -123,7 +122,10 @@ class _TelaLoginState extends State<TelaLogin> {
               //esqueceu a senha
               TextButton(
                 onPressed: () {
-                  // TODO: navegar para recuperar senha
+                  Navigator.push(
+  context,
+  MaterialPageRoute(builder: (_) => const TelaEsqueceuSenha()),
+);
                 },
                 child: Text(
                   'Esqueceu a senha?',
@@ -167,7 +169,10 @@ class _TelaLoginState extends State<TelaLogin> {
                 height: 56,
                 child: OutlinedButton(
                   onPressed: () {
-                    // TODO: navegar para o cadastro
+                    Navigator.push(
+  context,
+  MaterialPageRoute(builder: (_) => const TelaCadastro()),
+);
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: azulPrincipal,
