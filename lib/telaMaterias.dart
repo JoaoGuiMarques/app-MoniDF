@@ -1,15 +1,22 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'tema.dart';
 import 'rodape.dart';
 import 'telaAgendar.dart';
+import 'servicos/repositorioMaterias.dart';
 
 class Materia {
+  final String id;
   final String nome;
   final String area; // EXATAS ou HUMANAS
   final IconData icone;
 
-  const Materia({required this.nome, required this.area, required this.icone});
+  const Materia({
+    required this.id,
+    required this.nome,
+    required this.area,
+    required this.icone,
+  });
 }
 
 class TelaMaterias extends StatefulWidget {
@@ -23,14 +30,42 @@ class _TelaMateriasState extends State<TelaMaterias> {
   final _buscaController = TextEditingController();
   String? _areaSel; // null = todas
 
-  //TODO: trocar pelas materias reais do backend
-  static const List<Materia> _materias = [
-    Materia(nome: 'MATEMÁTICA', area: 'EXATAS', icone: Icons.functions),
-    Materia(nome: 'COMPUTAÇÃO', area: 'EXATAS', icone: Icons.code),
-    Materia(nome: 'INGLÊS', area: 'HUMANAS', icone: Icons.chat_bubble_outline),
-    Materia(nome: 'SINTAXE', area: 'HUMANAS', icone: Icons.menu_book_outlined),
-  ];
-  static const List<String> _areas = ['EXATAS', 'HUMANAS'];
+  List<Materia> _materias = [];
+  List<String> _areas = [];
+  bool _carregando = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    try {
+      final areas = await RepositorioMaterias.areas();
+      final disc = await RepositorioMaterias.disciplinas();
+      if (!mounted) return;
+      setState(() {
+        _areas = areas;
+        _materias = [
+          for (final d in disc)
+            Materia(
+              id: d['id'] as String,
+              nome: d['nome'] as String,
+              area: d['areas']['nome'] as String,
+              icone: iconePorNome(d['icone'] as String),
+            ),
+        ];
+        _carregando = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _carregando = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erro ao carregar matérias: $e')),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -206,7 +241,9 @@ class _TelaMateriasState extends State<TelaMaterias> {
 
             //lista
             Expanded(
-              child: lista.isEmpty
+              child: _carregando
+                  ? const Center(child: CircularProgressIndicator())
+                  : lista.isEmpty
                   ? Center(
                       child: Text(
                         'Nenhuma matéria encontrada',

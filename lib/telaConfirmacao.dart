@@ -1,11 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'tema.dart';
 import 'datas.dart';
 import 'telaAgendamentos.dart';
+import 'servicos/repositorioAgendamentos.dart';
+import 'servicos/erros.dart';
 
 class TelaConfirmacao extends StatefulWidget {
   final String materia;
+  final String disciplinaId;
+  final String monitorId;
   final String monitor;
   final DateTime data;
   final String horario;
@@ -13,6 +17,8 @@ class TelaConfirmacao extends StatefulWidget {
   const TelaConfirmacao({
     super.key,
     required this.materia,
+    required this.disciplinaId,
+    required this.monitorId,
     required this.monitor,
     required this.data,
     required this.horario,
@@ -31,17 +37,37 @@ class _TelaConfirmacaoState extends State<TelaConfirmacao> {
     super.dispose();
   }
 
-  void _confirmar() {
-    // TODO: salvar o agendamento no backend (inclui _obsController.text)
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Monitoria agendada!')),
-    );
-    //vai para Agendamentos e limpa o fluxo de agendar
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const TelaAgendamentos()),
-      (route) => false,
-    );
+  bool _enviando = false;
+
+  Future<void> _confirmar() async {
+    setState(() => _enviando = true);
+    try {
+      await RepositorioAgendamentos.agendar(
+        monitorId: widget.monitorId,
+        disciplinaId: widget.disciplinaId,
+        data: widget.data,
+        horario: widget.horario,
+        observacao: _obsController.text.trim(),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Monitoria agendada!')),
+      );
+      //vai para Agendamentos e limpa o fluxo de agendar
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const TelaAgendamentos()),
+        (route) => false,
+      );
+    } on ErroApp catch (e) {
+      if (!mounted) return;
+      setState(() => _enviando = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _enviando = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro: $e')));
+    }
   }
 
   @override
@@ -150,7 +176,7 @@ class _TelaConfirmacaoState extends State<TelaConfirmacao> {
                 width: double.infinity,
                 height: 64,
                 child: ElevatedButton(
-                  onPressed: _confirmar,
+                  onPressed: _enviando ? null : _confirmar,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: azulPrincipal,
                     foregroundColor: Colors.white,

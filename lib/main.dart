@@ -1,8 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'firebase_options.dart'; //gerado pelo comando: flutterfire configure
+import 'servicos/servicoAuth.dart';
 import 'telaInicial.dart';
+import 'telaHome.dart';
 
-void main() => runApp(const MoniDFApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  runApp(const MoniDFApp());
+}
 
 class MoniDFApp extends StatelessWidget {
   const MoniDFApp({super.key});
@@ -16,7 +24,8 @@ class MoniDFApp extends StatelessWidget {
         fontFamily: GoogleFonts.poppins().fontFamily,
         scaffoldBackgroundColor: Colors.white,
       ),
-      home: const TelaInicial(),
+      //sessao salva: quem ja entrou vai direto para a home
+      home: ServicoAuth.logado ? const TelaHome() : const TelaInicial(),
     );
   }
 }

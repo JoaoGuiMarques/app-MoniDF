@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'tema.dart';
 import 'telaHome.dart';
 import 'telaEsqueceuSenha.dart';
-import 'telaCadastro.dart'; // cores e LogoUnDF
+import 'telaCadastro.dart';
+import 'servicos/servicoAuth.dart';
+import 'servicos/erros.dart';
 
 
 
@@ -20,6 +22,7 @@ class _TelaLoginState extends State<TelaLogin> {
   final _senhaController = TextEditingController();
   bool _lembrar = false;
   bool _ocultarSenha = true;
+  bool _carregando = false;
 
   //liberar memoria
   @override
@@ -27,6 +30,38 @@ class _TelaLoginState extends State<TelaLogin> {
     _loginController.dispose();
     _senhaController.dispose();
     super.dispose();
+  }
+
+
+  //valida e entra com e-mail ou matricula
+  Future<void> _entrar() async {
+    if (_loginController.text.trim().isEmpty || _senhaController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Preencha e-mail/matrícula e senha')),
+      );
+      return;
+    }
+    setState(() => _carregando = true);
+    try {
+      await ServicoAuth.entrar(
+        login: _loginController.text,
+        senha: _senhaController.text,
+      );
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const TelaHome()),
+        (route) => false,
+      );
+    } on ErroApp catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro: $e')));
+    } finally {
+      if (mounted) setState(() => _carregando = false);
+    }
   }
 
   //estilo dos campos (o mesmo pros dois)
@@ -140,14 +175,7 @@ class _TelaLoginState extends State<TelaLogin> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: () {
-                    // TODO: validar e autenticar de verdade
-                    Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (_) => const TelaHome()),
-                    (route) => false,
-                    );
-                  },
+                  onPressed: _carregando ? null : _entrar,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: azulPrincipal,
                     foregroundColor: Colors.white,

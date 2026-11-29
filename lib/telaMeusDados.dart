@@ -1,5 +1,9 @@
-import 'package:flutter/material.dart';
-import 'tema.dart'; 
+import 'package:material_ui/material_ui.dart';
+import 'tema.dart';
+import 'servicos/servicoAuth.dart';
+import 'servicos/erros.dart';
+import 'servicos/repositorioPerfil.dart';
+import 'telaInicial.dart';
 
 //TELA
 class MeusDadosScreen extends StatefulWidget {
@@ -17,6 +21,17 @@ class _MeusDadosScreenState extends State<MeusDadosScreen> {
   final _senhaController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    RepositorioPerfil.meuPerfil().then((p) {
+      if (!mounted) return;
+      _nomeController.text = (p['nome'] as String?) ?? '';
+      _telefoneController.text = (p['telefone'] as String?) ?? '';
+      _emailController.text = (p['email'] as String?) ?? '';
+    }).catchError((_) {});
+  }
+
+  @override
   void dispose() {
     _nomeController.dispose();
     _telefoneController.dispose();
@@ -25,16 +40,82 @@ class _MeusDadosScreenState extends State<MeusDadosScreen> {
     super.dispose();
   }
 
-  void _salvar() {
-    // Por enquanto mostra os dados no console. TODO: conectar ao banco de dados.
-    debugPrint('Nome: ${_nomeController.text}');
-    debugPrint('Telefone: ${_telefoneController.text}');
-    debugPrint('E-mail: ${_emailController.text}');
-    debugPrint('Senha: ${_senhaController.text}');
+  void _aviso(String texto) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
   }
 
-  void _excluirConta() {
-    debugPrint('Excluir conta clicado');
+  Future<void> _salvar() async {
+    try {
+      await RepositorioPerfil.atualizar(
+        nome: _nomeController.text.trim(),
+        telefone: _telefoneController.text.trim(),
+      );
+      if (_senhaController.text.isNotEmpty) {
+        if (_senhaController.text.length < 6) {
+          _aviso('A senha precisa ter pelo menos 6 caracteres');
+          return;
+        }
+        await ServicoAuth.trocarSenha(_senhaController.text);
+        _senhaController.clear();
+      }
+      if (!mounted) return;
+      _aviso('Dados salvos');
+    } catch (e) {
+      if (!mounted) return;
+      _aviso('Erro ao salvar: $e');
+    }
+  }
+
+  Future<void> _excluirConta() async {
+    final senhaController = TextEditingController();
+    final senha = await showDialog<String>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Excluir conta?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Isso apaga seus dados e não pode ser desfeito. '
+              'Digite sua senha para confirmar.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: senhaController,
+              obscureText: true,
+              decoration: const InputDecoration(hintText: 'Senha atual'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, senhaController.text),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+    if (senha == null || senha.isEmpty) return;
+    try {
+      await ServicoAuth.excluirConta(senhaAtual: senha);
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const TelaInicial()),
+        (route) => false,
+      );
+    } on ErroApp catch (e) {
+      if (!mounted) return;
+      _aviso(e.message);
+    } catch (e) {
+      if (!mounted) return;
+      _aviso('Erro ao excluir: $e');
+    }
   }
 
   @override

@@ -1,8 +1,8 @@
 #!/bin/sh
 # This is a generated file; do not edit or check into version control.
-export "FLUTTER_ROOT=C:\src\flutter"
-export "FLUTTER_APPLICATION_PATH=C:\dev\app-MoniDF"
-export "FLUTTER_FRAMEWORK_SWIFT_PACKAGE_PATH=C:\dev\app-MoniDF\ios\Flutter\ephemeral\Packages\.packages\FlutterFramework"
+export "FLUTTER_ROOT=C:\Users\T-GAMER\flutter"
+export "FLUTTER_APPLICATION_PATH=C:\Users\T-GAMER\Downloads\app-MoniDF-main\app-MoniDF-main"
+export "FLUTTER_FRAMEWORK_SWIFT_PACKAGE_PATH=C:\Users\T-GAMER\Downloads\app-MoniDF-main\app-MoniDF-main\ios\Flutter\ephemeral\Packages\.packages\FlutterFramework"
 export "COCOAPODS_PARALLEL_CODE_SIGN=true"
 export "FLUTTER_TARGET=lib\main.dart"
 export "FLUTTER_BUILD_DIR=build"

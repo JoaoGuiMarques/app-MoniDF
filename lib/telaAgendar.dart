@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'tema.dart';
 import 'datas.dart';
 import 'telaMaterias.dart';
 import 'telaConfirmacao.dart';
+import 'servicos/repositorioAgendamentos.dart';
 
 class TelaAgendar extends StatefulWidget {
   final Materia materia;
@@ -17,15 +18,10 @@ class TelaAgendar extends StatefulWidget {
 class _TelaAgendarState extends State<TelaAgendar> {
   late DateTime _inicioSemana; // primeiro dia da faixa de 7 dias
   late DateTime _diaSel;
-  String? _monitorSel;
-
-  //TODO: trocar pelos monitores e horarios reais (dependem da materia, do dia e do monitor)
-  static const List<String> _monitores = [
-    'Pedro', 'João', 'Kauã', 'Maria', 'Paulo',
-  ];
-  static const List<String> _manha = ['8:00', '8:45', '9:30', '10:15', '11:00'];
-  static const List<String> _tarde = ['16:00', '16:45'];
-  static const List<String> _noite = ['18:00', '18:45', '19:30', '20:15'];
+  Map<String, dynamic>? _monitorSel; // monitor inteiro (id, nome, foto_url)
+  List<Map<String, dynamic>> _monitores = [];
+  List<String> _horarios = [];
+  bool _carregando = true;
 
   @override
   void initState() {
@@ -33,7 +29,56 @@ class _TelaAgendarState extends State<TelaAgendar> {
     final agora = DateTime.now();
     _inicioSemana = DateTime(agora.year, agora.month, agora.day);
     _diaSel = _inicioSemana;
+    _carregarMonitores();
   }
+
+  void _erro(Object e) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Erro: $e')),
+    );
+  }
+
+  //monitores da materia com horario livre no dia escolhido
+  Future<void> _carregarMonitores() async {
+    setState(() {
+      _carregando = true;
+      _monitorSel = null;
+      _horarios = [];
+    });
+    try {
+      final lista = await RepositorioAgendamentos.monitoresDisponiveis(
+        widget.materia.id,
+        _diaSel,
+      );
+      if (!mounted) return;
+      setState(() {
+        _monitores = lista;
+        _carregando = false;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _carregando = false);
+      _erro(e);
+    }
+  }
+
+  Future<void> _selecionarMonitor(Map<String, dynamic> m) async {
+    setState(() {
+      _monitorSel = m;
+      _horarios = [];
+    });
+    try {
+      final h = await RepositorioAgendamentos.horarios(m['id'] as String, _diaSel);
+      if (mounted) setState(() => _horarios = h);
+    } catch (e) {
+      _erro(e);
+    }
+  }
+
+  int _hora(String h) => int.parse(h.split(':')[0]);
+
+  List<String> _doPeriodo(int inicio, int fim) =>
+      [for (final h in _horarios) if (_hora(h) >= inicio && _hora(h) < fim) h];
 
   //abre o calendario e reposiciona a faixa de dias
   Future<void> _escolherData() async {
@@ -49,6 +94,7 @@ class _TelaAgendarState extends State<TelaAgendar> {
       _inicioSemana = escolhida;
       _diaSel = escolhida;
     });
+    _carregarMonitores();
   }
 
   void _escolherHorario(String horario) {
@@ -57,7 +103,9 @@ class _TelaAgendarState extends State<TelaAgendar> {
       MaterialPageRoute(
         builder: (_) => TelaConfirmacao(
           materia: widget.materia.nome,
-          monitor: _monitorSel!,
+          disciplinaId: widget.materia.id,
+          monitorId: _monitorSel!['id'] as String,
+          monitor: _monitorSel!['nome'] as String,
           data: _diaSel,
           horario: horario,
         ),
@@ -68,7 +116,10 @@ class _TelaAgendarState extends State<TelaAgendar> {
   Widget _dia(DateTime d) {
     final sel = d == _diaSel;
     return GestureDetector(
-      onTap: () => setState(() => _diaSel = d),
+      onTap: () {
+        setState(() => _diaSel = d);
+        _carregarMonitores();
+      },
       child: Column(
         children: [
           Text(
@@ -102,10 +153,11 @@ class _TelaAgendarState extends State<TelaAgendar> {
     );
   }
 
-  Widget _monitor(String nome) {
-    final sel = nome == _monitorSel;
+  Widget _monitor(Map<String, dynamic> m) {
+    final nome = m['nome'] as String;
+    final sel = _monitorSel != null && _monitorSel!['id'] == m['id'];
     return GestureDetector(
-      onTap: () => setState(() => _monitorSel = nome),
+      onTap: () => _selecionarMonitor(m),
       child: Column(
         children: [
           const Icon(Icons.account_circle_outlined,
@@ -144,6 +196,7 @@ class _TelaAgendarState extends State<TelaAgendar> {
   }
 
   Widget _periodo(String titulo, List<String> horarios) {
+    if (horarios.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
@@ -171,6 +224,22 @@ class _TelaAgendarState extends State<TelaAgendar> {
 
   //area de baixo: aviso ou horarios disponiveis
   Widget _conteudoInferior() {
+    if (_carregando) {
+      return const Padding(
+        padding: EdgeInsets.all(32),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_monitores.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          'Nenhum monitor disponível neste dia. Tente outra data.',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.poppins(fontSize: 18, color: textoEscuro),
+        ),
+      );
+    }
     if (_monitorSel == null) {
       return Padding(
         padding: const EdgeInsets.all(24),
@@ -215,9 +284,14 @@ class _TelaAgendarState extends State<TelaAgendar> {
             ),
           ),
           const SizedBox(height: 12),
-          _periodo('Manhã', _manha),
-          _periodo('Tarde', _tarde),
-          _periodo('Noite', _noite),
+          if (_horarios.isEmpty)
+            Text(
+              'Sem horários livres para este monitor.',
+              style: GoogleFonts.poppins(fontSize: 16, color: textoEscuro),
+            ),
+          _periodo('Manhã', _doPeriodo(0, 12)),
+          _periodo('Tarde', _doPeriodo(12, 18)),
+          _periodo('Noite', _doPeriodo(18, 24)),
         ],
       ),
     );
@@ -296,9 +370,17 @@ class _TelaAgendarState extends State<TelaAgendar> {
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [for (final m in _monitores) _monitor(m)],
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final m in _monitores)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: _monitor(m),
+                      ),
+                  ],
+                ),
               ),
             ),
             const Divider(height: 2, thickness: 2, color: Colors.black),

@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'tema.dart';
 import 'telaLogin.dart';
+import 'servicos/servicoAuth.dart';
+import 'servicos/erros.dart';
 
 class TelaCadastro extends StatefulWidget {
   const TelaCadastro({super.key});
@@ -18,6 +20,7 @@ class _TelaCadastroState extends State<TelaCadastro> {
   bool _aceitouTermos = false;
   bool _ocultarSenha = true;
   bool _ocultarConfirmar = true;
+  bool _carregando = false;
 
   @override
   void dispose() {
@@ -39,13 +42,15 @@ class _TelaCadastroState extends State<TelaCadastro> {
     );
   }
 
-  void _cadastrar() {
+  Future<void> _cadastrar() async {
     String? erro;
     if (_matriculaController.text.trim().isEmpty ||
         _emailController.text.trim().isEmpty ||
         _senhaController.text.isEmpty ||
         _confirmarController.text.isEmpty) {
       erro = 'Preencha todos os campos';
+    } else if (_senhaController.text.length < 6) {
+      erro = 'A senha precisa ter pelo menos 6 caracteres';
     } else if (_senhaController.text != _confirmarController.text) {
       erro = 'As senhas não coincidem';
     } else if (!_aceitouTermos) {
@@ -57,11 +62,30 @@ class _TelaCadastroState extends State<TelaCadastro> {
       return;
     }
 
-    // TODO: salvar o usuario no banco de dados
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const TelaLogin()),
-    );
+    setState(() => _carregando = true);
+    try {
+      await ServicoAuth.cadastrar(
+        matricula: _matriculaController.text,
+        email: _emailController.text,
+        senha: _senhaController.text,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Conta criada! Faça login.')),
+      );
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const TelaLogin()),
+      );
+    } on ErroApp catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro: $e')));
+    } finally {
+      if (mounted) setState(() => _carregando = false);
+    }
   }
 
   @override
@@ -150,7 +174,7 @@ class _TelaCadastroState extends State<TelaCadastro> {
                 width: double.infinity,
                 height: 64,
                 child: ElevatedButton(
-                  onPressed: _cadastrar,
+                  onPressed: _carregando ? null : _cadastrar,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: azulPrincipal,
                     foregroundColor: Colors.white,

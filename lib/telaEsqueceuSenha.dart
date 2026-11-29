@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'tema.dart';
+import 'servicos/servicoAuth.dart';
 
 class TelaEsqueceuSenha extends StatefulWidget {
   const TelaEsqueceuSenha({super.key});
@@ -18,14 +19,19 @@ class _TelaEsqueceuSenhaState extends State<TelaEsqueceuSenha> {
     super.dispose();
   }
 
-  void _enviar() {
+  Future<void> _enviar() async {
     if (_emailController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Digite seu e-mail')),
       );
       return;
     }
-    // TODO: enviar o e-mail de redefinicao pelo backend
+    try {
+      await ServicoAuth.recuperarSenha(_emailController.text);
+    } catch (_) {
+      //nao revela se o e-mail existe ou se houve falha
+    }
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Se o e-mail estiver cadastrado, enviaremos as instruções')),
     );

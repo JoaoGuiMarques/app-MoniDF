@@ -1,22 +1,41 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'tema.dart';
 import 'rodape.dart';
 import 'telaAcessibilidade.dart';
 import 'telaInicial.dart';
 import 'telaMeusDados.dart';
+import 'servicos/servicoAuth.dart';
+import 'servicos/repositorioPerfil.dart';
 
-class TelaPerfil extends StatelessWidget {
-  final String nome;
-  final String email;
-  final String? fotoUrl; // null = mostra o icone padrao
+class TelaPerfil extends StatefulWidget {
+  const TelaPerfil({super.key});
 
-  const TelaPerfil({
-    super.key,
-    this.nome = 'Nome',
-    this.email = 'nome@undf.edu.br',
-    this.fotoUrl,
-  });
+  @override
+  State<TelaPerfil> createState() => _TelaPerfilState();
+}
+
+class _TelaPerfilState extends State<TelaPerfil> {
+  Map<String, dynamic>? _perfil;
+
+  String get nome => (_perfil?['nome'] as String?) ?? '';
+  String get email => (_perfil?['email'] as String?) ?? '';
+  String? get fotoUrl => _perfil?['foto_url'] as String?;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    try {
+      final p = await RepositorioPerfil.meuPerfil();
+      if (mounted) setState(() => _perfil = p);
+    } catch (_) {
+      //mantem vazio se falhar
+    }
+  }
 
   //linha de menu (icone, titulo, subtitulo opcional e seta)
   Widget _item({
@@ -127,9 +146,9 @@ class TelaPerfil extends StatelessWidget {
               subtitulo: 'Altere as informações',
               onTap: () {
                 Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const MeusDadosScreen()),
-                    );
+                  context,
+                  MaterialPageRoute(builder: (_) => const MeusDadosScreen()),
+                ).then((_) => _carregar());
                 },
             ),
             divisor,
@@ -159,7 +178,9 @@ class TelaPerfil extends StatelessWidget {
 
             //botao sair: volta para a tela inicial e limpa o historico
             OutlinedButton(
-              onPressed: () {
+              onPressed: () async {
+                await ServicoAuth.sair();
+                if (!context.mounted) return;
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(builder: (_) => const TelaInicial()),
