@@ -35,6 +35,9 @@ jobs:
       # dependências
       - run: flutter pub get
 
+      # cria a pasta web (o repositório só tem android e ios)
+      - run: flutter create . --platforms web
+
       # gera o site (o base-href é o nome do repositório)
       - run: flutter build web --release --base-href "/app-MoniDF/"
 
