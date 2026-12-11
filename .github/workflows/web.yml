@@ -1,0 +1,47 @@
+name: Deploy Web
+
+# roda a cada push na main, ou manualmente pela aba Actions
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# permissões que o Pages exige
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# evita dois deploys ao mesmo tempo
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # baixa o código
+      - uses: actions/checkout@v4
+
+      # instala o Flutter
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      # dependências
+      - run: flutter pub get
+
+      # gera o site (o base-href é o nome do repositório)
+      - run: flutter build web --release --base-href "/app-MoniDF/"
+
+      # prepara e publica no Pages
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+      - id: deployment
+        uses: actions/deploy-pages@v4
