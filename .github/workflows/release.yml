@@ -1,0 +1,40 @@
+name: Release APK
+
+# gatilho: roda quando você criar uma tag que comece com "v" (ex.: v1.0.0)
+on:
+  push:
+    tags:
+      - 'v*'
+
+# permissão pra criar o release
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # baixa o código
+      - uses: actions/checkout@v4
+
+      # Java (o Android precisa)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      # instala o Flutter na máquina virtual
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      # dependências
+      - run: flutter pub get
+
+      # gera o APK
+      - run: flutter build apk --release
+
+      # cria o release no GitHub com o APK anexado
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: build/app/outputs/flutter-apk/app-release.apk
